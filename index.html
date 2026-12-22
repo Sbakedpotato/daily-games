@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Games</title>
+<meta name="theme-color" content="#f3ecdd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2524" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f3ecdd;
+  --surface: #fbf7ee;
+  --ink: #1f2b29;
+  --ink-2: #55625f;
+  --line: #d9cfb9;
+  --accent: #24413f;
+  --on-accent: #f3ecdd;
+  --warm: #b4532f;
+  --done: #2f6b4f;
+  --focus: #b4532f;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b2524;
+    --surface: #243130;
+    --ink: #efe8d8;
+    --ink-2: #a9b3af;
+    --line: #3a4a48;
+    --accent: #e8dfc8;
+    --on-accent: #1b2524;
+    --warm: #e08a62;
+    --done: #7fc4a0;
+    --focus: #e08a62;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+button, a { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1, h2 { margin: 0; }
+h1:focus, h2:focus { outline: none; }
+[hidden] { display: none !important; }
+
+.screen {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Home */
+#home { overflow-y: auto; }
+.wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 16px calc(32px + env(safe-area-inset-bottom)); }
+.date { color: var(--ink-2); margin: 0 0 4px; font-size: 15px; letter-spacing: .02em; }
+h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.01em; }
+.progress { margin: 8px 0 20px; color: var(--ink-2); }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.bar > span { display: block; height: 100%; background: var(--done); width: 0; transition: width .3s; }
+.list { list-style: none; margin: 0 0 20px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.list li + li { border-top: 1px solid var(--line); }
+.row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 60px; padding: 8px 14px; background: none; border: 0; text-align: left; cursor: pointer;
+}
+.row:active { background: var(--bg); }
+.num { flex: none; width: 24px; color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 15px; }
+.txt { flex: 1; min-width: 0; }
+.name { display: block; font-weight: 600; }
+.desc { display: block; color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.tag { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--warm); border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; }
+.tick {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line);
+  display: grid; place-items: center; color: var(--bg);
+}
+.tick svg { width: 16px; height: 16px; display: none; }
+.is-done .tick { background: var(--done); border-color: var(--done); }
+.is-done .tick svg { display: block; }
+.is-done .name { color: var(--ink-2); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface); cursor: pointer; text-decoration: none; font-weight: 600;
+}
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn:active { transform: translateY(1px); }
+.big { width: 100%; min-height: 56px; font-size: 18px; }
+.alldone { text-align: center; padding: 14px; border: 1px dashed var(--done); border-radius: 10px; color: var(--done); font-weight: 600; min-height: 56px; display: grid; place-items: center; }
+.link { background: none; border: 0; color: var(--ink-2); text-decoration: underline; min-height: 44px; padding: 0 8px; cursor: pointer; font-size: 15px; }
+#cta { margin-bottom: 20px; }
+.tools { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 4px; }
+.tools #reorder { margin-left: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.list li { position: relative; transition: transform .15s; }
+.list li.dragging { z-index: 2; transition: none; background: var(--surface); box-shadow: 0 4px 14px rgba(0, 0, 0, .2); }
+.list.reordering { user-select: none; -webkit-user-select: none; }
+.list.reordering .row { cursor: default; }
+.list.reordering .row:active { background: none; }
+.handle { flex: none; min-width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; cursor: grab; touch-action: none; color: var(--ink-2); }
+.handle svg { width: 24px; height: 24px; }
+.dragging .handle { cursor: grabbing; }
+.foot { text-align: center; margin-top: 8px; }
+
+/* Game */
+.top, .bottom {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  background: var(--surface);
+}
+.top { border-bottom: 1px solid var(--line); }
+.bottom { border-top: 1px solid var(--line); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+.icon-btn { flex: none; min-width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.icon-btn svg { width: 24px; height: 24px; }
+.title { flex: 1; min-width: 0; }
+.title h2 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title .pos { font-size: 13px; color: var(--ink-2); }
+.ext { flex: none; font-size: 14px; color: var(--ink-2); min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; }
+.stage { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1; }
+.stage iframe[data-loaded] { background: #fff; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-2); }
+.panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 24px; overflow-y: auto; }
+.panel h3 { margin: 0; font-size: 28px; }
+.panel p { margin: 0; max-width: 32ch; color: var(--ink-2); }
+.panel .btn { min-height: 60px; font-size: 19px; padding: 0 28px; }
+.bottom .btn { min-height: 48px; }
+.bottom .skip { flex: none; }
+.bottom .primary { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<main id="home" class="screen" hidden>
+  <div class="wrap">
+    <p class="date" id="date"></p>
+    <h1 id="home-h" tabindex="-1">Daily Games</h1>
+    <div class="progress"><span id="count"></span><div class="bar" aria-hidden="true"><span id="barfill"></span></div></div>
+    <div id="cta"></div>
+    <div class="tools"><button class="link" id="resetorder" type="button" hidden>Reset order</button><button class="link" id="reorder" type="button">Reorder</button></div>
+    <ul class="list" id="list"></ul>
+    <div class="sr" id="live" aria-live="polite" role="status"></div>
+    <div class="foot"><button class="link" id="reset" type="button">Reset today</button></div>
+  </div>
+</main>
+
+<section id="game" class="screen" hidden>
+  <header class="top">
+    <button class="icon-btn" id="homebtn" type="button" aria-label="Back to all games">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    </button>
+    <div class="title"><h2 id="gname" tabindex="-1"></h2><div class="pos" id="gpos"></div></div>
+    <a class="ext" id="gext" target="_blank" rel="noopener">Open in browser</a>
+  </header>
+  <div class="stage" id="stage">
+    <div class="loading" id="loading" hidden>Loading…</div>
+    <div class="panel" id="panel" hidden>
+      <h3 id="pname"></h3>
+      <p id="pdesc"></p>
+      <a class="btn primary" id="plink" target="_blank" rel="noopener"></a>
+      <p>This site doesn't allow being shown inside another page. Close it when you finish to come back here.</p>
+    </div>
+  </div>
+  <footer class="bottom">
+    <button class="btn skip" id="skip" type="button">Skip</button>
+    <button class="btn primary" id="next" type="button">Done, next</button>
+  </footer>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var DEFAULT = [
+    { id: "connections", name: "Connections", desc: "Group 16 words into four sets", url: "https://www.nytimes.com/games/connections", embed: false },
+    { id: "wordle", name: "Wordle", desc: "Guess the word in six tries", url: "https://www.nytimes.com/games/wordle/index.html", embed: false },
+    { id: "minute-cryptic", name: "Minute Cryptic", desc: "One cryptic clue a day", url: "https://www.minutecryptic.com/", embed: true },
+    { id: "wordplete", name: "Wordplete", desc: "Cross out letters to leave words", url: "https://wordplete.com/", embed: true },
+    { id: "sumplete", name: "Sumplete", desc: "Cross out numbers to hit the sums", url: "https://sumplete.com/", embed: true },
+    { id: "krillion", name: "Krillion", desc: "Give the rarest answer you can", url: "https://krillion.io/", embed: false },
+    { id: "train-tracks-medium", name: "Train Tracks Medium", desc: "Lay one track from A to B", url: "https://puzzlemadness.co.uk/traintracks/medium", embed: true },
+    { id: "train-tracks-large", name: "Train Tracks Large", desc: "Lay one track from A to B", url: "https://puzzlemadness.co.uk/traintracks/large", embed: true },
+    { id: "enclose-horse", name: "Enclose Horse", desc: "Fence in the biggest field", url: "https://enclose.horse/", embed: false },
+    { id: "vowelsweeper", name: "Vowelsweeper", desc: "Minesweeper, but the mines are vowels", url: "https://vowelsweeper.games/", embed: true },
+    { id: "word-salad", name: "Word Salad", desc: "Link tiles to find themed words", url: "https://wordsalad.online/", embed: true },
+    { id: "perceptle", name: "Perceptle", desc: "Five quick perception tests", url: "https://perceptle.com/", embed: false }
+  ];
+  var N = DEFAULT.length;
+  var KEY = "daily-games:";
+  var ORDER_KEY = "daily-games-order"; // deliberately not prefixed with KEY (saveDone prunes that prefix)
+  var GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>';
+
+  function buildOrder(saved) {
+    var byId = {}, ids = [], seen = {};
+    DEFAULT.forEach(function (g) { byId[g.id] = g; });
+    if (Array.isArray(saved)) saved.forEach(function (id) {
+      if (typeof id === "string" && byId[id] && !seen[id]) { seen[id] = true; ids.push(id); }
+    });
+    DEFAULT.forEach(function (g, i) {
+      if (seen[g.id]) return;
+      var at = 0;
+      for (var p = i - 1; p >= 0; p--) {
+        var k = ids.indexOf(DEFAULT[p].id);
+        if (k >= 0) { at = k + 1; break; }
+      }
+      ids.splice(at, 0, g.id);
+      seen[g.id] = true;
+    });
+    return ids.map(function (id) { return byId[id]; });
+  }
+  function loadOrder() {
+    try { return buildOrder(JSON.parse(localStorage.getItem(ORDER_KEY))); } catch (e) { return DEFAULT.slice(); }
+  }
+  function saveOrder() {
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(GAMES.map(function (g) { return g.id; }))); } catch (e) {}
+  }
+  var GAMES = loadOrder();
+  var reordering = false;
+  var drag = null;
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function $(id) { return document.getElementById(id); }
+  var homeEl = $("home"), gameEl = $("game"), stage = $("stage"), loadingEl = $("loading"), panel = $("panel");
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function todayKey() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  var day = todayKey();
+  var done = loadDone();
+  var frames = {};   // id -> iframe
+  var current = null;
+
+  function loadDone() {
+    try {
+      var raw = localStorage.getItem(KEY + day);
+      if (!raw) return {};
+      var arr = JSON.parse(raw), out = {};
+      if (Array.isArray(arr)) arr.forEach(function (id) { if (typeof id === "string") out[id] = true; });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function saveDone() {
+    try {
+      localStorage.setItem(KEY + day, JSON.stringify(Object.keys(done)));
+      // tidy old days
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(KEY) === 0 && k !== KEY + day) localStorage.removeItem(k);
+      }
+    } catch (e) { /* storage unavailable: keep in memory only */ }
+  }
+  function doneCount() { return GAMES.filter(function (g) { return done[g.id]; }).length; }
+  function indexOf(id) { for (var i = 0; i < N; i++) if (GAMES[i].id === id) return i; return -1; }
+  function firstUnfinished() { for (var i = 0; i < N; i++) if (!done[GAMES[i].id]) return GAMES[i]; return null; }
+  function nextUnfinished(fromId) {
+    var s = indexOf(fromId);
+    for (var k = 1; k < N; k++) {
+      var g = GAMES[(s + k) % N];
+      if (!done[g.id]) return g;
+    }
+    return null;
+  }
+
+  function route() {
+    var m = /^#\/([^\/?#]+)/.exec(location.hash);
+    var id = m ? decodeURIComponent(m[1]) : null;
+    return id && indexOf(id) >= 0 ? id : null;
+  }
+  function stateFromHome() { return !!(history.state && history.state.fromHome); }
+
+  function open(id) { // from home: push so Back returns home
+    history.pushState({ fromHome: true }, "", "#/" + id);
+    render(true);
+  }
+  function swap(id) { // between games: replace so Back still goes home
+    history.replaceState(history.state, "", "#/" + id);
+    render(true);
+  }
+  function goHome() {
+    if (stateFromHome()) { history.back(); return; }
+    history.replaceState(null, "", location.pathname + location.search);
+    render(true);
+  }
+
+  function announce(msg) { $("live").textContent = ""; setTimeout(function () { $("live").textContent = msg; }, 30); }
+  function handleLabel(g, i) { return "Move " + g.name + ", position " + (i + 1) + " of " + N; }
+  function focusHandle(id) {
+    var h = $("list").querySelector('.handle[data-id="' + id + '"]');
+    if (h) h.focus({ preventScroll: false });
+  }
+  function moveGame(from, to) {
+    var g = GAMES.splice(from, 1)[0];
+    GAMES.splice(to, 0, g);
+    saveOrder();
+  }
+
+  function dragUpdate() {
+    var d = drag; if (!d) return;
+    var dy = (d.y - d.startY) + (homeEl.scrollTop - d.scroll0);
+    var center = d.tops[d.from] + d.hs[d.from] / 2 + dy;
+    var to = d.from;
+    d.lis.forEach(function (_, j) {
+      var mid = d.tops[j] + d.hs[j] / 2;
+      if (j > d.from && center > mid) to = Math.max(to, j);
+      if (j < d.from && center < mid) to = Math.min(to, j);
+    });
+    d.to = to;
+    d.lis.forEach(function (li, j) {
+      var t = 0;
+      if (j === d.from) t = dy;
+      else if (d.from < to && j > d.from && j <= to) t = -d.hs[d.from];
+      else if (to < d.from && j >= to && j < d.from) t = d.hs[d.from];
+      li.style.transform = t ? "translateY(" + t + "px)" : "";
+    });
+  }
+  function dragTick() {
+    var d = drag; if (!d) return;
+    var r = homeEl.getBoundingClientRect(), edge = 70, v = 0;
+    if (d.y < r.top + edge) v = -Math.ceil((r.top + edge - d.y) / edge * 14);
+    else if (d.y > r.bottom - edge) v = Math.ceil((d.y - (r.bottom - edge)) / edge * 14);
+    if (v) { homeEl.scrollTop += v; dragUpdate(); }
+    d.raf = requestAnimationFrame(dragTick);
+  }
+  function dragStart(e, li, from, handle) {
+    if (drag) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    var lis = Array.prototype.slice.call($("list").children);
+    drag = {
+      pid: e.pointerId, handle: handle, lis: lis, from: from, to: from,
+      startY: e.clientY, y: e.clientY, scroll0: homeEl.scrollTop,
+      tops: lis.map(function (x) { return x.offsetTop; }),
+      hs: lis.map(function (x) { return x.offsetHeight; }), raf: 0
+    };
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    li.classList.add("dragging");
+    handle.addEventListener("pointermove", dragMove);
+    handle.addEventListener("pointerup", dragUp);
+    handle.addEventListener("pointercancel", dragCancel);
+    drag.raf = requestAnimationFrame(dragTick);
+  }
+  function dragMove(e) { if (drag && e.pointerId === drag.pid) { drag.y = e.clientY; dragUpdate(); } }
+  function dragUp(e) { if (drag && e.pointerId === drag.pid) dragEnd(true); }
+  function dragCancel(e) { if (drag && e.pointerId === drag.pid) dragEnd(false); }
+  function dragEnd(commit) {
+    var d = drag; drag = null;
+    cancelAnimationFrame(d.raf);
+    d.handle.removeEventListener("pointermove", dragMove);
+    d.handle.removeEventListener("pointerup", dragUp);
+    d.handle.removeEventListener("pointercancel", dragCancel);
+    var g = GAMES[d.from];
+    var moved = commit && d.to !== d.from;
+    if (moved) moveGame(d.from, d.to);
+    renderHome();
+    if (moved) announce(g.name + " moved to position " + (d.to + 1) + " of " + N);
+    focusHandle(g.id);
+  }
+
+  function renderHome() {
+    if (drag) return; // re-rendered when the drag ends
+    var d = new Date();
+    $("date").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    var c = doneCount();
+    $("count").textContent = c + " of " + N + " done";
+    $("barfill").style.width = (c / N * 100) + "%";
+    var list = $("list");
+    list.textContent = "";
+    list.className = "list" + (reordering ? " reordering" : "");
+    $("reorder").textContent = reordering ? "Finish" : "Reorder";
+    $("resetorder").hidden = !reordering;
+    $("cta").hidden = reordering;
+    $("reset").parentNode.hidden = reordering;
+    GAMES.forEach(function (g, i) {
+      var li = document.createElement("li");
+      var b = document.createElement(reordering ? "div" : "button");
+      if (!reordering) {
+        b.type = "button";
+        b.setAttribute("aria-label", g.name + (done[g.id] ? ", done" : "") + (g.embed ? "" : ", opens in browser"));
+      }
+      b.className = "row" + (done[g.id] ? " is-done" : "");
+      b.innerHTML = '<span class="num" aria-hidden="true"></span><span class="txt"><span class="name"></span><span class="desc"></span></span>' +
+        (reordering ? "" : '<span class="tick" aria-hidden="true">' + CHECK + '</span>');
+      b.querySelector(".num").textContent = i + 1;
+      b.querySelector(".name").textContent = g.name;
+      b.querySelector(".desc").textContent = g.desc;
+      if (!g.embed) {
+        var t = document.createElement("span");
+        t.className = "tag"; t.textContent = "opens in browser";
+        b.querySelector(".txt").appendChild(t);
+      }
+      if (reordering) {
+        var h = document.createElement("button");
+        h.type = "button"; h.className = "handle"; h.innerHTML = GRIP;
+        h.setAttribute("data-id", g.id);
+        h.setAttribute("aria-label", handleLabel(g, i));
+        h.addEventListener("pointerdown", function (e) { dragStart(e, li, GAMES.indexOf(g), h); });
+        h.addEventListener("keydown", function (e) {
+          var k = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+          if (!k) return;
+          e.preventDefault();
+          var at = GAMES.indexOf(g), to = at + k;
+          if (to < 0 || to >= N) return;
+          moveGame(at, to);
+          renderHome();
+          focusHandle(g.id);
+          announce(g.name + " moved to position " + (to + 1) + " of " + N);
+        });
+        b.appendChild(h);
+      } else {
+        b.addEventListener("click", function () { open(g.id); });
+      }
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    var cta = $("cta");
+    cta.textContent = "";
+    var nxt = firstUnfinished();
+    if (nxt) {
+      var s = document.createElement("button");
+      s.type = "button"; s.className = "btn primary big";
+      s.textContent = c === 0 ? "Start" : "Continue";
+      s.addEventListener("click", function () { open(nxt.id); });
+      cta.appendChild(s);
+    } else {
+      var a = document.createElement("div");
+      a.className = "alldone"; a.setAttribute("role", "status");
+      a.textContent = "All done for today";
+      cta.appendChild(a);
+    }
+  }
+
+  function makeFrame(g) {
+    var f = document.createElement("iframe");
+    f.title = g.name;
+    f.setAttribute("allow", "clipboard-write; web-share; fullscreen; autoplay");
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("data-id", g.id);
+    f.addEventListener("load", function () { f.setAttribute("data-loaded", "1"); if (current === g.id) loadingEl.hidden = true; });
+    f.src = g.url;
+    stage.appendChild(f);
+    frames[g.id] = f;
+    return f;
+  }
+  function dropFrames() {
+    Object.keys(frames).forEach(function (k) { frames[k].remove(); });
+    frames = {};
+  }
+
+  function renderGame(id) {
+    var g = GAMES[indexOf(id)];
+    current = id;
+    $("gname").textContent = g.name;
+    $("gpos").textContent = (indexOf(id) + 1) + " of " + N;
+    $("homebtn").setAttribute("aria-label", "Back to all games");
+    var ext = $("gext");
+    ext.href = g.url;
+    ext.hidden = !g.embed;
+    ext.setAttribute("aria-label", "Open " + g.name + " in browser");
+    Object.keys(frames).forEach(function (k) { frames[k].hidden = true; frames[k].style.display = "none"; });
+    if (g.embed) {
+      panel.hidden = true;
+      var f = frames[id] || makeFrame(g);
+      f.hidden = false; f.style.display = "";
+      loadingEl.hidden = f.getAttribute("data-loaded") === "1";
+    } else {
+      loadingEl.hidden = true;
+      $("pname").textContent = g.name;
+      $("pdesc").textContent = g.desc;
+      var pl = $("plink");
+      pl.href = g.url;
+      pl.textContent = "Play " + g.name;
+      panel.hidden = false;
+    }
+    $("next").textContent = done[id] ? "Next" : "Done, next";
+  }
+
+  var lastShown = "__none__";
+  function render(moveFocus) {
+    var id = route();
+    var key = id || "";
+    if (id) {
+      reordering = false;
+      homeEl.hidden = true; gameEl.hidden = false;
+      renderGame(id);
+      document.title = GAMES[indexOf(id)].name + " - Daily Games";
+      if (moveFocus && key !== lastShown) $("gname").focus({ preventScroll: true });
+    } else {
+      current = null;
+      gameEl.hidden = true; homeEl.hidden = false;
+      renderHome();
+      document.title = "Daily Games";
+      if (moveFocus && key !== lastShown) $("home-h").focus({ preventScroll: true });
+    }
+    lastShown = key;
+  }
+
+  $("homebtn").addEventListener("click", goHome);
+  $("skip").addEventListener("click", function () {
+    var n = nextUnfinished(current);
+    if (n) swap(n.id); else goHome();
+  });
+  $("next").addEventListener("click", function () {
+    var id = current;
+    if (!done[id]) { done[id] = true; saveDone(); }
+    var n = nextUnfinished(id);
+    if (n) swap(n.id); else goHome();
+  });
+  $("reset").addEventListener("click", function () {
+    if (!confirm("Clear today's progress?")) return;
+    done = {};
+    try { localStorage.removeItem(KEY + day); } catch (e) {}
+    renderHome();
+  });
+  $("reorder").addEventListener("click", function () {
+    reordering = !reordering;
+    renderHome();
+    announce(reordering ? "Reorder mode on" : "Reorder mode off");
+  });
+  $("resetorder").addEventListener("click", function () {
+    GAMES = DEFAULT.slice();
+    try { localStorage.removeItem(ORDER_KEY); } catch (e) {}
+    renderHome();
+    announce("Order reset to default");
+  });
+  window.addEventListener("hashchange", function () { render(true); });
+  window.addEventListener("popstate", function () { render(true); });
+
+  function checkDay() {
+    var t = todayKey();
+    if (t !== day) {
+      day = t;
+      dropFrames();
+      done = loadDone();
+      render(false);
+    }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { checkDay(); }
+  });
+  window.addEventListener("pageshow", checkDay);
+  setInterval(checkDay, 30000);
+
+  render(true);
+})();
+</script>
+</body>
+</html>
