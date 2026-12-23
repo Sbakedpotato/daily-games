@@ -198,12 +198,15 @@ h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.01em; }
   }
   function gameUrl(g) { return typeof g.url === "function" ? g.url() : g.url; }
 
+  // returnOnce: the first time the game moves to another page inside its frame, bring it back.
+  // Sumplete's first-time intro ends by jumping from Daily 5x5 to Unlimited 3x3. Its own
+  // /embed/daily5x5 page doesn't, but that serves a different puzzle from the real daily.
   var DEFAULT = [
     { id: "connections", name: "Connections", desc: "Group 16 words into four sets", url: "https://www.nytimes.com/games/connections", embed: false },
     { id: "wordle", name: "Wordle", desc: "Guess the word in six tries", url: "https://www.nytimes.com/games/wordle/index.html", embed: false },
     { id: "minute-cryptic", name: "Minute Cryptic", desc: "One cryptic clue a day", url: "https://www.minutecryptic.com/", embed: true },
     { id: "wordplete", name: "Wordplete", desc: "Cross out letters to leave words", url: "https://wordplete.com/", embed: true },
-    { id: "sumplete", name: "Sumplete", desc: "Cross out numbers to hit the sums", url: "https://sumplete.com/", embed: true },
+    { id: "sumplete", name: "Sumplete", desc: "Cross out numbers to hit the sums", url: "https://sumplete.com/", embed: true, returnOnce: true },
     { id: "krillion", name: "Krillion", desc: "Give the rarest answer you can", url: "https://krillion.io/", embed: false },
     { id: "train-tracks-medium", name: "Train Tracks Medium", desc: "Lay one track from A to B", url: "https://puzzlemadness.co.uk/traintracks/medium", embed: true },
     { id: "train-tracks-large", name: "Train Tracks Large", desc: "Lay one track from A to B", url: "https://puzzlemadness.co.uk/traintracks/large", embed: true },
@@ -297,6 +300,7 @@ h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.01em; }
 
   function open(id) { // from home: push so Back returns home
     history.pushState({ fromHome: true }, "", "#/" + id);
+    history.replaceState({ fromHome: true, len: history.length }, "", "#/" + id);
     render(true);
   }
   function swap(id) { // between games: replace so Back still goes home
@@ -304,7 +308,8 @@ h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.01em; }
     render(true);
   }
   function goHome() {
-    if (stateFromHome()) { history.back(); return; }
+    // If a game moved between pages inside its frame, Back would only step the frame.
+    if (stateFromHome() && history.state.len === history.length) { history.back(); return; }
     history.replaceState(null, "", location.pathname + location.search);
     render(true);
   }
@@ -462,6 +467,10 @@ h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.01em; }
     f.setAttribute("allow", "clipboard-write; web-share; fullscreen; autoplay");
     f.setAttribute("allowfullscreen", "");
     f.setAttribute("data-id", g.id);
+    var loads = 0;
+    f.addEventListener("load", function () {
+      if (++loads === 2 && g.returnOnce) f.contentWindow.location.replace(gameUrl(g));
+    });
     f.addEventListener("load", function () { f.setAttribute("data-loaded", "1"); if (current === g.id) loadingEl.hidden = true; });
     f.src = gameUrl(g);
     stage.appendChild(f);
